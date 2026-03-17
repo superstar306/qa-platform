@@ -1,0 +1,54 @@
+"""GitHub client: pull requests, workflow runs, reruns and failed jobs."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from qa_platform.http import JsonClient
+from qa_platform.models import PullRequest
+
+
+class GitHubClient:
+    def __init__(self, http: JsonClient, repo: str):
+        self.http = http
+        self.repo = repo
+
+    @classmethod
+    def from_settings(cls, repo: str, token: str) -> GitHubClient:
+        http = JsonClient(
+            "https://api.github.com",
+            {"Authorization": f"Bearer {token}", "X-GitHub-Api-Version": "2022-11-28"},
+        )
+        return cls(http, repo)
+
+    def _p(self, path: str) -> str:
+        return f"/repos/{self.repo}{path}"
+
+    def open_pull_requests(self) -> list[PullRequest]:
+        prs: list[PullRequest] = []
+        for raw in self.http.get(self._p("/pulls?state=open&per_page=100")):
+            files = self.http.get(self._p(f"/pulls/{raw['number']}/files?per_page=100"))
+            prs.append(
+                PullRequest(
+                    number=raw["number"],
+                    title=raw["title"],
+                    author=raw["user"]["login"],
+                    body=raw.get("body") or "",
+                    files=tuple(f["filename"] for f in files),
+                )
+            )
+        return prs
+
+    def latest_run(self, workflow: str, branch: str = "main") -> dict[str, Any] | None:
+        data = self.http.get(
+            self._p(f"/actions/workflows/{workflow}/runs?branch={branch}&per_page=1")
+        )
+        runs = data["workflow_runs"]
+        return runs[0] if runs else None
+
+    def failed_jobs(self, run_id: int | str) -> list[dict[str, Any]]:
+        data = self.http.get(self._p(f"/actions/runs/{run_id}/jobs?filter=latest&per_page=100"))
+        return [j for j in data["jobs"] if j.get("conclusion") == "failure"]
+
+    def rerun_failed(self, run_id: int | str) -> None:
+        self.http.post(self._p(f"/actions/runs/{run_id}/rerun-failed-jobs"))
