@@ -50,5 +50,10 @@ class GitHubClient:
         data = self.http.get(self._p(f"/actions/runs/{run_id}/jobs?filter=latest&per_page=100"))
         return [j for j in data["jobs"] if j.get("conclusion") == "failure"]
 
+    def run_state(self, run_id: int | str) -> tuple[str, int]:
+        """Return (status, run_attempt) for a workflow run."""
+        run = self.http.get(self._p(f"/actions/runs/{run_id}"))
+        return run["status"], run.get("run_attempt", 1)
+
     def rerun_failed(self, run_id: int | str) -> None:
         self.http.post(self._p(f"/actions/runs/{run_id}/rerun-failed-jobs"))
