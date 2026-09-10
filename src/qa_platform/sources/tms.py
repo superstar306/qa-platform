@@ -39,3 +39,6 @@ class TmsClient:
 
     def mark_skipped(self, case_ids: list[str], reason: str) -> None:
         self.http.post("/results/skip", {"cases": case_ids, "reason": reason})
+
+    def clear_skipped(self, case_ids: list[str]) -> None:
+        self.http.post("/results/unskip", {"cases": case_ids})
