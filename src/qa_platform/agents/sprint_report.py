@@ -27,9 +27,7 @@ def regression_coverage(cases: list[TestCase]) -> Coverage:
 
 def velocity_by_sprint(tickets: list[Ticket]) -> dict[str, int]:
     """Completed tickets per sprint, in sprint-name order."""
-    done = Counter(
-        t.sprint for t in tickets if t.sprint and t.status.lower() in DONE_STATUSES
-    )
+    done = Counter(t.sprint for t in tickets if t.sprint and t.status.lower() in DONE_STATUSES)
     return dict(sorted(done.items()))
 
 
