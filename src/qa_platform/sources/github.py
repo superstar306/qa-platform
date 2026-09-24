@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from typing import Any
 
 from qa_platform.http import JsonClient
@@ -49,6 +50,36 @@ class GitHubClient:
     def failed_jobs(self, run_id: int | str) -> list[dict[str, Any]]:
         data = self.http.get(self._p(f"/actions/runs/{run_id}/jobs?filter=latest&per_page=100"))
         return [j for j in data["jobs"] if j.get("conclusion") == "failure"]
+
+    def default_branch_sha(self, branch: str = "main") -> str:
+        return self.http.get(self._p(f"/git/ref/heads/{branch}"))["object"]["sha"]
+
+    def create_branch(self, name: str, from_sha: str) -> None:
+        self.http.post(self._p("/git/refs"), {"ref": f"refs/heads/{name}", "sha": from_sha})
+
+    def put_file(self, branch: str, path: str, content: str, message: str) -> None:
+        body = {
+            "message": message,
+            "branch": branch,
+            "content": base64.b64encode(content.encode()).decode(),
+        }
+        self.http.request("PUT", self._p(f"/contents/{path}"), body)
+
+    def open_pull_request(
+        self, branch: str, title: str, body: str, labels: list[str], reviewers: list[str]
+    ) -> int:
+        """Open a PR for human review. Never merges."""
+        pr = self.http.post(
+            self._p("/pulls"), {"title": title, "head": branch, "base": "main", "body": body}
+        )
+        number = pr["number"]
+        if labels:
+            self.http.post(self._p(f"/issues/{number}/labels"), {"labels": labels})
+        if reviewers:
+            self.http.post(
+                self._p(f"/pulls/{number}/requested_reviewers"), {"reviewers": reviewers}
+            )
+        return number
 
     def run_state(self, run_id: int | str) -> tuple[str, int]:
         """Return (status, run_attempt) for a workflow run."""
