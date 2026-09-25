@@ -17,8 +17,16 @@ def test_ticket_keys_extracts_unique_sorted():
 
 
 def test_collect_cases_links_tickets(store):
-    case = TestCase("1", "Create NPD user", "enrol", "ann", "2026-03-01",
-                    Priority.HIGH, Complexity.LOW, tickets=("QA-5",))
+    case = TestCase(
+        "1",
+        "Create NPD user",
+        "enrol",
+        "ann",
+        "2026-03-01",
+        Priority.HIGH,
+        Complexity.LOW,
+        tickets=("QA-5",),
+    )
     assert collectors.collect_cases(store, [case]) == 1
     assert store.linked("jira:QA-5", "covers") == ["tc:1"]
     assert store.get("tc:1").meta["priority"] == "high"
@@ -37,8 +45,16 @@ def test_collect_failures_links_case(store):
 
 def test_rex_context_expands_neighbours_within_budget(store):
     collectors.collect_tickets(store, [Ticket("QA-5", "NPD enrolment flow")])
-    case = TestCase("1", "Create NPD user", "enrol", "ann", "2026-03-01",
-                    Priority.HIGH, Complexity.LOW, tickets=("QA-5",))
+    case = TestCase(
+        "1",
+        "Create NPD user",
+        "enrol",
+        "ann",
+        "2026-03-01",
+        Priority.HIGH,
+        Complexity.LOW,
+        tickets=("QA-5",),
+    )
     collectors.collect_cases(store, [case])
     ctx = Rex(store).context("create NPD user", k=1)
     assert "tc:1" in ctx and "jira:QA-5" in ctx
