@@ -1,0 +1,16 @@
+[
+  {
+    "name": "api-health",
+    "owner": "backend",
+    "url": "https://api.example.com/health",
+    "expect": 200,
+    "affected_cases": 1615
+  },
+  {
+    "name": "npd-user-creation",
+    "owner": "backend",
+    "url": "https://api.example.com/membership/plans/active",
+    "expect": 200,
+    "affected_cases": 1520
+  }
+]

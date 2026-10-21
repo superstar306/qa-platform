@@ -1,0 +1,31 @@
+name: daily-collect
+
+# Scheduled agents, not always-on services: refresh REX, then post the TMS hygiene digest.
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    env:
+      TMS_URL: ${{ secrets.TMS_URL }}
+      TMS_TOKEN: ${{ secrets.TMS_TOKEN }}
+      JIRA_URL: ${{ secrets.JIRA_URL }}
+      JIRA_USER: ${{ secrets.JIRA_USER }}
+      JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.QA_GITHUB_TOKEN }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      QA_DATA_DIR: data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: qa collect --since "$(date -u -d 'yesterday' +%F)"
+      - run: qa tms-report
