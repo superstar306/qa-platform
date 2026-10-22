@@ -1,0 +1,64 @@
+name: quality-gates
+
+# Job 1 runs the pre-flight gates and publishes a language-agnostic status file.
+# Job 2 only runs the test matrix for projects whose gates are green.
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Run gates and write status file
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: qa gates-run --config gates/gates.json --out status.json --notify
+      - name: Sync skipped cases to the TMS
+        env:
+          TMS_URL: ${{ secrets.TMS_URL }}
+          TMS_TOKEN: ${{ secrets.TMS_TOKEN }}
+        run: qa gates-sync --status status.json --state gates/skipped-state.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gate-status
+          path: |
+            status.json
+            gates/skipped-state.json
+
+  matrix:
+    needs: gates
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, mobile, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          name: gate-status
+      - name: Check gates for ${{ matrix.project }}
+        id: plan
+        run: |
+          set +e
+          qa gates-check --status status.json --projects gates/projects.json --project ${{ matrix.project }}
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" -eq 0 ] || [ "$code" -eq 3 ]
+      - name: Run ${{ matrix.project }} tests
+        if: steps.plan.outputs.code == '0'
+        run: echo "dispatch the ${{ matrix.project }} suite here"

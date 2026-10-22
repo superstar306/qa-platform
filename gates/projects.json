@@ -1,0 +1,7 @@
+{
+  "projects": [
+    { "name": "backend", "requires": ["api-health"] },
+    { "name": "mobile", "requires": ["api-health", "npd-user-creation"] },
+    { "name": "frontend", "requires": ["api-health", "npd-user-creation"] }
+  ]
+}
