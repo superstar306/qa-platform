@@ -86,12 +86,19 @@ def cmd_ci_report(a: argparse.Namespace, s: Settings) -> int:
     return 0
 
 
-def cmd_rerun(a: argparse.Namespace, s: Settings) -> int:
-    def fetch(run_id: str, attempt: int):
-        return parse_junit_dir(Path(a.reports_dir) / f"attempt-{attempt}", run_id, attempt)
+def cmd_rerun_trigger(a: argparse.Namespace, s: Settings) -> int:
+    """Phase 1: re-run failed jobs and wait for attempt 2 to finish."""
+    github = _github(s)
+    github.rerun_failed(a.run_id)
+    auto_rerun.wait_for_attempt(github, a.run_id, 2)
+    return 0
 
-    first = fetch(a.run_id, 1)
-    result = auto_rerun.orchestrate(_github(s), a.run_id, fetch)
+
+def cmd_rerun_classify(a: argparse.Namespace, s: Settings) -> int:
+    """Phase 2: compare attempt-1 and attempt-2 reports (downloaded by the workflow)."""
+    first = parse_junit_dir(a.first_dir, a.run_id, 1)
+    second = parse_junit_dir(a.second_dir, a.run_id, 2)
+    result = auto_rerun.classify(first, second)
     notifier_from(s.slack_webhook).send(auto_rerun.build_report(result, len(first)).render())
     return 0
 
@@ -167,9 +174,13 @@ def build_parser() -> argparse.ArgumentParser:
     ci.add_argument("--junit-dir", required=True)
     ci.add_argument("--run-id", required=True)
 
-    rr = add("rerun", cmd_rerun)
-    rr.add_argument("--run-id", required=True)
-    rr.add_argument("--reports-dir", required=True)
+    rt = add("rerun-trigger", cmd_rerun_trigger)
+    rt.add_argument("--run-id", required=True)
+
+    rc = add("rerun-classify", cmd_rerun_classify)
+    rc.add_argument("--run-id", required=True)
+    rc.add_argument("--first-dir", required=True)
+    rc.add_argument("--second-dir", required=True)
 
     im = add("impact", cmd_impact)
     im.add_argument("--sprint", required=True)

@@ -71,6 +71,21 @@ def test_gates_run_writes_status_with_unreachable_gate(tmp_path):
     assert gate["passed"] is False and gate["affected_cases"] == 5
 
 
+def test_rerun_classify_reports_flaky_and_persistent(tmp_path, capsys):
+    suite = '<testsuite name="api">{}</testsuite>'
+    case = '<testcase name="{}"><failure message="{}"/></testcase>'
+    first, second = tmp_path / "a1", tmp_path / "a2"
+    first.mkdir()
+    second.mkdir()
+    (first / "r.xml").write_text(suite.format(case.format("t1", "x") + case.format("t2", "y")))
+    (second / "r.xml").write_text(suite.format(case.format("t2", "y")))
+    rc = cli.main(
+        ["rerun-classify", "--run-id", "9", "--first-dir", str(first), "--second-dir", str(second)]
+    )
+    out = capsys.readouterr().out
+    assert rc == 0 and "Flaky (passed on rerun): 1" in out and "Likely real failures: 1" in out
+
+
 def test_parser_requires_a_command():
     with pytest.raises(SystemExit):
         cli.main([])
