@@ -35,3 +35,14 @@ jobs:
           github-token: ${{ secrets.QA_GITHUB_TOKEN }}
       - name: Cluster first-run failures
         run: qa ci-report --junit-dir reports/attempt-1 --run-id ${{ github.event.workflow_run.id }}
+      - name: Re-run failed jobs and wait for attempt 2
+        run: qa rerun-trigger --run-id ${{ github.event.workflow_run.id }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: reports/attempt-2
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.QA_GITHUB_TOKEN }}
+      - name: Classify flaky vs backend-broken
+        run: |
+          qa rerun-classify --run-id ${{ github.event.workflow_run.id }} \
+            --first-dir reports/attempt-1 --second-dir reports/attempt-2
