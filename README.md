@@ -16,6 +16,12 @@ and governance.
 | Quality gates: status file, skip planner, TMS sync | `gates/` | `qa gates-run`, `gates-check`, `gates-sync` |
 | REX: collectors, embeddings, vector store, ticket↔case↔failure links | `rex/` | `qa collect` |
 
+## MVP demo
+
+`qa demo --out demo-out` runs the real agents on seeded sample data (offline, no credentials) and writes `demo-out/dashboard.html` plus a `status.json` gate file.
+
+![MVP dashboard on sample data](docs/img/mvp-dashboard.png)
+
 ## Quick start
 
 ```bash

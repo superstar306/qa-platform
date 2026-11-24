@@ -157,6 +157,13 @@ def cmd_gates_sync(a: argparse.Namespace, s: Settings) -> int:
     return 0
 
 
+def cmd_demo(a: argparse.Namespace, s: Settings) -> int:
+    from qa_platform import demo
+
+    print(f"wrote {demo.run(a.out)}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="qa")
     sub = p.add_subparsers(dest="command", required=True)
@@ -166,6 +173,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp.set_defaults(fn=fn)
         return sp
 
+    add("demo", cmd_demo).add_argument("--out", default="demo-out")
     add("collect", cmd_collect).add_argument("--since", required=True)
     add("tms-report", cmd_tms_report).add_argument("--day")
     add("sprint-report", cmd_sprint_report).add_argument("--jql", required=True)
